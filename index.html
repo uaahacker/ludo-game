@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17123a">
+<title>Ludo</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23fff4df'/><path d='M4 4h11v11H4z' fill='%23f0475a'/><path d='M17 4h11v11H17z' fill='%2322b573'/><path d='M17 17h11v11H17z' fill='%23ffb928'/><path d='M4 17h11v11H4z' fill='%233a86f5'/></svg>">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/people.css">
+<link rel="stylesheet" href="css/board.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="scene" aria-hidden="true"></div>
+
+<nav class="tools" aria-label="Game controls">
+  <button id="mute" class="tool" aria-label="Mute sound" title="Sound on or off" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg>
+  </button>
+  <button id="motion" class="tool" aria-label="Animations" title="Animations on or off" aria-pressed="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 13.9 10l6.6 2-6.6 2L12 20.5 10.1 14l-6.6-2 6.6-2z"/><path class="off" d="M4 4l16 16"/></svg>
+  </button>
+  <button id="full" class="tool" aria-label="Full screen" title="Full screen">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+  </button>
+  <button id="open-menu" class="tool" aria-label="Menu" title="Menu" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+</nav>
+
+<main>
+  <section id="start" class="screen">
+    <h1 class="logo" aria-label="Ludo">
+      <svg viewBox="0 0 440 156" aria-hidden="true">
+        <defs>
+          <g id="ludo-letters">
+            <path d="M36 32v80h48"/>
+            <path d="M132 32v48a32 32 0 0 0 64 0V32"/>
+            <path d="M244 32v80h14a40 40 0 0 0 0-80z"/>
+            <circle cx="370" cy="72" r="38"/>
+          </g>
+        </defs>
+        <use href="#ludo-letters" class="logo-edge" y="12"/>
+        <use href="#ludo-letters" class="logo-edge" y="6"/>
+        <use href="#ludo-letters" class="logo-edge"/>
+        <g class="logo-side">
+          <path d="M36 40v80h48" stroke="var(--red-dark)"/>
+          <path d="M132 40v48a32 32 0 0 0 64 0V40" stroke="var(--green-dark)"/>
+          <path d="M244 40v80h14a40 40 0 0 0 0-80z" stroke="var(--yellow-dark)"/>
+          <circle cx="370" cy="80" r="38" stroke="var(--blue-dark)"/>
+        </g>
+        <g class="logo-face">
+          <path d="M36 32v80h48" stroke="var(--red)"/>
+          <path d="M132 32v48a32 32 0 0 0 64 0V32" stroke="var(--green)"/>
+          <path d="M244 32v80h14a40 40 0 0 0 0-80z" stroke="var(--yellow)"/>
+          <circle cx="370" cy="72" r="38" stroke="var(--blue)"/>
+        </g>
+        <use href="#ludo-letters" class="logo-shine" x="-4" y="-5"/>
+      </svg>
+    </h1>
+    <form id="setup">
+      <div class="seats"></div>
+      <p id="need-two" role="status"></p>
+      <button class="big" id="play">Play</button>
+    </form>
+  </section>
+
+  <section id="game" class="screen" hidden aria-label="Game">
+    <p id="say"></p>
+    <p id="news" class="sr" role="status"></p>
+    <div id="board"></div>
+    <div id="dice"></div>
+  </section>
+
+  <section id="win" class="screen" hidden>
+    <h2 id="win-title" tabindex="-1"></h2>
+    <ol id="podium"></ol>
+    <div class="win-actions">
+      <button class="big" id="play-on">Play on</button>
+      <button class="big" id="again">Play again</button>
+      <button class="big quiet" id="win-setup">New setup</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="menu" aria-labelledby="menu-title">
+  <h2 id="menu-title">Paused</h2>
+  <button class="big" id="resume">Continue</button>
+  <button class="big quiet" id="restart">Restart game</button>
+  <button class="big quiet" id="menu-setup">New setup</button>
+  <h3>How to play</h3>
+  <ul>
+    <li>Roll a 6 to bring a piece out.</li>
+    <li>A 6, a capture, or a piece reaching home gives you another roll.</li>
+    <li>Three 6s in a row and you lose the turn.</li>
+    <li>Land on another player’s piece to send it back. Star and start squares are safe.</li>
+    <li>You need the exact number to reach home. All four pieces home wins.</li>
+  </ul>
+  <p class="keys">Keyboard: Space rolls, 1 to 4 picks the piece with that number.</p>
+</dialog>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script src="js/rules.js"></script>
+<script src="js/bot.js"></script>
+<script src="js/people.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/board.js"></script>
+<script src="js/dice.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,358 @@
+/* Wood grain on a clear ground, laid over any wood colour */
+:root {
+  --wood-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='300'%3E%3Cfilter id='a' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0033 .05' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .03 0 0 0 0 .04 1.9 0 0 0 -.68'/%3E%3C/filter%3E%3Cfilter id='b' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.01 .42' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .03 0 0 0 0 .04 0 0 2.4 0 -1.05'/%3E%3C/filter%3E%3Crect width='900' height='300' filter='url(%23a)'/%3E%3Crect width='900' height='300' filter='url(%23b)'/%3E%3C/svg%3E");
+}
+
+/* ==================== Board ====================
+   --board-tilt is the one knob: size, headroom and piece angle all follow from it. */
+@property --board-tilt { syntax: "<angle>"; inherits: true; initial-value: 24deg; }
+@property --lb-cell { syntax: "<length>"; inherits: true; initial-value: 20px; }
+
+.lb-stage { width: 100%; height: 100%; container-type: size; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }
+.lb-view {
+  /* 23deg in a phone-wide container, 34deg from about 610px. Steeper, and a piece would hide the one behind it. */
+  --board-tilt: clamp(20deg, atan2(100cqw, 900px), 34deg);
+  --lens: 2.9; /* camera distance, in board widths */
+  --sin: sin(var(--board-tilt));
+  --cos: cos(var(--board-tilt));
+  --near: (1 / (1 - var(--sin) / (2 * var(--lens))));
+  --far: (1 / (1 + var(--sin) / (2 * var(--lens))));
+  /* What the tilted board covers above and below its centre, in board widths.
+     1/16.4 is one square; 2.12 is a piece with a little bounce. */
+  --up: (var(--cos) * .5 * var(--far) + (2.12 - 1.2 * var(--cos)) / 16.4);
+  --down: (var(--cos) * .5 * var(--near) + 1.15 * var(--sin) / 16.4);
+  --size: min(99cqw / var(--near), 99cqh / (var(--up) + var(--down)));
+  --lb-cell: calc(var(--size) / 16.4);
+  --above: .8; /* share of spare height left above the board, so it rests on the table and not against the skyline */
+  --middle: calc(var(--size) * var(--up) + (100cqh - var(--size) * (var(--up) + var(--down))) * var(--above));
+  --deep: calc(var(--lb-cell) * 1.05);
+  position: relative;
+  height: 100%;
+  perspective: calc(var(--size) * var(--lens));
+  perspective-origin: 50% var(--middle);
+}
+@media (max-aspect-ratio: 1/1) { .lb-view { --above: .5; } }
+.lb-board {
+  position: absolute;
+  left: calc(50% - var(--lb-cell) * 8.2);
+  top: calc(var(--middle) - var(--lb-cell) * 8.2);
+  width: calc(var(--lb-cell) * 16.4);
+  height: calc(var(--lb-cell) * 16.4);
+  transform: rotateX(var(--board-tilt));
+  transform-style: preserve-3d;
+}
+/* Tilted layers are painted at screen density and then resampled, which blurs fine lines: paint larger, show smaller */
+.lb-surface { position: absolute; left: 0; top: 0; width: 160%; height: 160%; transform: scale(.625); transform-origin: 0 0; }
+
+.lb-shadow {
+  position: absolute;
+  inset: 1% .5% 0;
+  border-radius: 4%;
+  background: rgb(8 2 18 / .9);
+  box-shadow: 0 0 calc(var(--lb-cell) * .5) calc(var(--lb-cell) * .25) rgb(8 2 18 / .85), calc(var(--lb-cell) * .6) calc(var(--lb-cell) * 1.1) calc(var(--lb-cell) * 2) calc(var(--lb-cell) * .5) rgb(8 2 18 / .62);
+  transform: translateZ(calc(var(--deep) * -1));
+}
+
+/* The front of the frame, and its two round corners made of narrow strips */
+.lb-side, .lb-corner {
+  --round: calc(var(--lb-cell) * .62);
+  position: absolute;
+  height: var(--deep);
+  transform-origin: 50% 0;
+  background:
+    linear-gradient(rgb(255 214 160 / .75) 0 3%, transparent 9% 17%, rgb(30 10 5 / .65) 19% 22%, rgb(255 205 150 / .35) 24%, transparent 32% 72%, rgb(30 10 5 / .6) 75% 78%, rgb(255 205 150 / .22) 80%, rgb(20 6 8 / .75)),
+    var(--wood-grain) 0 0 / calc(var(--lb-cell) * 9) auto,
+    linear-gradient(#a4673f, #6e3f26 55%, #3f2115);
+}
+.lb-side {
+  left: calc(var(--round) - 1px);
+  right: calc(var(--round) - 1px);
+  top: 100%;
+  transform: rotateX(-90deg);
+}
+.lb-corner {
+  --turn: calc((var(--i) - .5) * 15deg);
+  width: calc(var(--round) * .275);
+  top: calc(100% - var(--round));
+  transform: rotateZ(var(--turn)) translateY(calc(var(--round) * .991)) rotateX(-90deg);
+}
+.lb-corner.left { left: calc(var(--round) * .8625); }
+.lb-corner.right { right: calc(var(--round) * .8625); --turn: calc((.5 - var(--i)) * 15deg); }
+
+/* A slow sweep of light, now and then */
+.lb-sheen { position: absolute; inset: 0; overflow: hidden; border-radius: 3.78%; pointer-events: none; transform: translateZ(.2px); }
+.lb-sheen i {
+  position: absolute;
+  inset: -30% 35%;
+  background: linear-gradient(90deg, transparent, rgb(255 240 210 / .26) 45%, rgb(255 250 235 / .38) 50%, rgb(255 240 210 / .26) 55%, transparent);
+  transform: translateX(-300%) rotate(24deg);
+  animation: lb-sheen 11s 2s cubic-bezier(.4, 0, .5, 1) infinite;
+}
+@keyframes lb-sheen { 0% { transform: translateX(-300%) rotate(24deg); } 26%, 100% { transform: translateX(300%) rotate(24deg); } }
+
+.lb-grid { position: absolute; inset: 4.268%; transform-style: preserve-3d; } /* .7 / 16.4 */
+
+.lb-glow {
+  position: absolute;
+  width: 40%;
+  height: 40%;
+  border-radius: 5%;
+  opacity: 0;
+  transform: translateZ(.3px);
+  transition: opacity .5s;
+  pointer-events: none;
+}
+.lb-glow::before, .lb-glow::after { content: ""; position: absolute; border-radius: inherit; }
+.lb-glow::before { inset: 1.2%; border: calc(var(--lb-cell) * .09) solid #fffbe9; box-shadow: 0 0 calc(var(--lb-cell) * .3) var(--c-light), inset 0 0 calc(var(--lb-cell) * .4) #fff3c8; }
+.lb-glow::after { inset: 0; box-shadow: 0 0 calc(var(--lb-cell) * .45) calc(var(--lb-cell) * .12) var(--c), inset 0 0 calc(var(--lb-cell) * .8) rgb(255 250 225 / .75); }
+.lb-glow.on { opacity: 1; }
+.lb-glow.on::after { animation: lb-breathe 1.6s ease-in-out infinite alternate; }
+@keyframes lb-breathe { from { opacity: .35; } }
+
+/* ---------- Pieces ---------- */
+.lb-piece {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 6.667%;
+  height: 6.667%;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform-style: preserve-3d;
+  transition: transform .26s var(--ease);
+  outline: none;
+  cursor: pointer;
+}
+.lb-piece[hidden] { display: none; }
+.lb-piece:disabled { pointer-events: none; }
+.lb-piece.moving, .snap .lb-piece { transition: none; }
+.lb-foot, .lb-ring { position: absolute; border-radius: 50%; pointer-events: none; }
+.lb-foot {
+  inset: -4% -16% -16% -4%;
+  background: radial-gradient(closest-side, rgb(30 8 30 / .75) 35%, rgb(30 8 30 / .4) 68%, transparent);
+}
+.lb-ring {
+  inset: -20%;
+  border: calc(var(--lb-cell) * .1) solid #fff;
+  background: radial-gradient(closest-side, transparent 55%, var(--c-light));
+  box-shadow: 0 0 0 calc(var(--lb-cell) * .06) var(--c-dark), 0 0 calc(var(--lb-cell) * .5) calc(var(--lb-cell) * .1) var(--c-light);
+  opacity: 0;
+  transition: opacity .2s;
+}
+.lb-piece:enabled .lb-ring { opacity: 1; animation: lb-ring .9s ease-in-out infinite alternate; }
+@keyframes lb-ring { from { transform: scale(.86); } to { transform: scale(1.08); } }
+.lb-piece:enabled:hover .lb-ring { background: var(--c-light); }
+.lb-piece:focus-visible .lb-ring { background: #fff; box-shadow: 0 0 0 calc(var(--lb-cell) * .14) var(--ink), 0 0 calc(var(--lb-cell) * .6) calc(var(--lb-cell) * .3) #fff; }
+
+/* A billboard facing the viewer. It pivots on its lower edge so nothing sinks into the board.
+   Painted at 1.5 times its size for sharpness, like the surface. */
+.lb-stand {
+  --w: calc(var(--lb-cell) * 1.32); /* its base, about 3/4 of the picture, fills one square */
+  --h: calc(var(--w) * 1.5);
+  position: absolute;
+  left: calc(50% - var(--w) * .75);
+  bottom: calc(50% - var(--h) * .08 / cos(var(--board-tilt)));
+  width: calc(var(--w) * 1.5);
+  height: calc(var(--h) * 1.5);
+  transform-origin: 50% 100%;
+  transform: translateZ(0) rotateX(calc(var(--board-tilt) * -1)) scale(.6667);
+}
+@media (min-aspect-ratio: 1/1) { .lb-stand { --w: calc(var(--lb-cell) * 1.15); } }
+.lb-stand img { display: block; width: 100%; height: 100%; transform-origin: 50% 92%; }
+.lb-piece:enabled .lb-stand img { animation: lb-bounce .9s cubic-bezier(.4, 0, .6, 1) infinite; }
+@keyframes lb-bounce {
+  0%, 100% { transform: scale(1.08, .92); }
+  20% { transform: translateY(-5%) scale(.96, 1.05); }
+  45%, 55% { transform: translateY(-15%) scale(1); }
+  82% { transform: translateY(-3%) scale(.97, 1.03); }
+}
+.lb-piece:enabled:active .lb-stand { scale: .92; }
+/* While someone is choosing, everything they cannot pick steps back */
+.lb-board:has(.lb-piece:enabled) .lb-piece:disabled img { filter: brightness(.62) saturate(.7); }
+
+/* The number key for this piece, on devices that have keys */
+.lb-stand b { display: none; }
+@media (hover: hover) {
+  .lb-piece:enabled .lb-stand b {
+    position: absolute;
+    right: 8%;
+    bottom: 2%;
+    width: 1.5em;
+    height: 1.5em;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--ink);
+    border: .1em solid #fff;
+    color: #fff;
+    font: 800 calc(var(--lb-cell) * .5) / 1 var(--font);
+  }
+}
+
+:root[data-calm] {
+  .lb-sheen { display: none; }
+  .lb-piece.last .lb-ring { opacity: 1; }
+  .lb-glow.on::after, .lb-piece:enabled .lb-ring, .lb-piece:enabled .lb-stand img { animation: none; }
+  .lb-piece { transition: none; }
+}
+
+/* ==================== Dice ==================== */
+.ld-dice {
+  --a: 47cqmin; /* cube side */
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  container-type: size;
+  outline: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.ld-dice.on { cursor: pointer; }
+.ld-dice i, .ld-dice b { position: absolute; display: block; }
+.ld-dish, .ld-call, .ld-shadow { left: 50%; top: 50%; border-radius: 50%; }
+
+.ld-dish {
+  width: 96cqmin;
+  height: 86cqmin;
+  margin: -41cqmin -48cqmin;
+  border: 3.5cqmin solid transparent;
+  background:
+    radial-gradient(closest-side at 50% 54%, var(--c, #6e3f26) 20%, var(--c-dark, #3f2115) 86%, color-mix(in srgb, var(--c-dark, #3f2115) 40%, #14061f)) padding-box,
+    linear-gradient(150deg, #fff0c0, #d9a452 28%, #7a4517 58%, #f0c878) border-box;
+  box-shadow: inset 0 3cqmin 5cqmin rgb(10 3 24 / .6), 0 2.5cqmin 0 #4a2710, 0 6cqmin 9cqmin rgb(10 3 24 / .55);
+}
+.ld-call {
+  width: 96cqmin;
+  height: 86cqmin;
+  margin: -41cqmin -48cqmin;
+  box-shadow: 0 0 0 2.5cqmin #fffbe9, 0 0 10cqmin 5cqmin var(--c-light), 0 0 22cqmin 7cqmin var(--c);
+  opacity: 0;
+  transition: opacity .25s;
+}
+.ld-dice.on .ld-call { opacity: 1; animation: ld-call 1.1s ease-in-out infinite alternate; }
+@keyframes ld-call { from { opacity: .62; transform: scale(.985); } }
+.ld-dice:focus-visible .ld-dish { outline: 3cqmin solid #fff; outline-offset: 9cqmin; }
+
+.ld-shadow {
+  width: 78cqmin;
+  height: 52cqmin;
+  margin: -14cqmin -33cqmin;
+  background: radial-gradient(closest-side, rgb(8 2 20 / .85) 40%, rgb(8 2 20 / .4) 70%, transparent);
+}
+.ld-jump { position: absolute; left: 50%; top: 50%; perspective: calc(var(--a) * 6); }
+.ld-cube { position: absolute; transform-style: preserve-3d; }
+.ld-dice.on .ld-jump { animation: ld-invite 1.5s var(--ease) infinite; }
+@keyframes ld-invite {
+  0%, 46%, 100% { transform: none; }
+  58% { transform: translateY(-9cqmin) rotate(-7deg); }
+  70% { transform: translateY(0) rotate(5deg); }
+  80% { transform: translateY(-3cqmin) rotate(-3deg); }
+  90% { transform: none; }
+}
+.ld-dice.on:active .ld-cube { scale: .92; }
+
+.ld-cube > i { left: 0; top: 0; transform-origin: 0 0; backface-visibility: hidden; }
+.ld-core { border-radius: 27%; }
+.ld-corner { clip-path: polygon(0 0, 100% 0, 0 100%); }
+.ld-face b {
+  width: 23%;
+  height: 23%;
+  margin: -11.5%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 60% 68%, #6a4a86 0, #2a1c3f 34%, #120a20 70%);
+  box-shadow: inset 0 0 .6cqmin #000, .5cqmin .6cqmin .4cqmin -.1cqmin rgb(255 255 255 / .85), -.3cqmin -.3cqmin .4cqmin rgb(90 50 40 / .4);
+}
+.ld-face b:only-child { width: 34%; height: 34%; margin: -17%; }
+
+:root[data-calm] {
+  .ld-dice.on .ld-call, .ld-dice.on .ld-jump { animation: none; }
+}
+
+/* ==================== Rooftop ====================
+   --horizon is where the far edge of the table meets the parapet. */
+.ls-scene {
+  --horizon: 24%;
+  --leafy: max(70px, 13vh); /* plant width */
+  --span: clamp(200px, 25vw, 440px); /* one string of lights */
+  overflow: hidden;
+  background: linear-gradient(var(--night) -4%, var(--indigo) calc(var(--horizon) * .22), var(--plum) calc(var(--horizon) * .48), #d25c70 calc(var(--horizon) * .68), var(--coral) calc(var(--horizon) * .84), #ffd09a var(--horizon));
+}
+@media (max-aspect-ratio: 1/1) { .ls-scene { --horizon: 25%; } }
+@media (max-height: 480px) { .ls-scene { --horizon: 17%; --leafy: 48px; --span: 130px; } }
+.ls-scene > div { position: absolute; left: 0; right: 0; pointer-events: none; }
+
+.ls-stars { top: 0; height: var(--horizon); }
+.ls-stars i { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: #fff6e0; opacity: var(--o); }
+.ls-stars .twinkle { box-shadow: 0 0 6px 1px #ffe9c0; animation: ls-twinkle 4s ease-in-out infinite alternate; }
+@keyframes ls-twinkle { to { opacity: .15; } }
+
+.ls-scene > .ls-cloud { right: auto; width: clamp(180px, 26vw, 480px); opacity: .55; animation: ls-drift 180s ease-in-out infinite alternate; }
+.ls-cloud svg { display: block; }
+@keyframes ls-drift { from { transform: translateX(-14vw); } to { transform: translateX(14vw); } }
+
+.ls-city { bottom: calc(100% - var(--horizon)); background-repeat: repeat-x; background-position: 50% 100%; background-size: auto 100%; }
+.ls-city.far { height: calc(var(--horizon) * .8); opacity: .8; }
+.ls-city.near { height: calc(var(--horizon) * .62); background-position-x: 20%; }
+
+.ls-bokeh { top: 0; height: var(--horizon); }
+.ls-bokeh i { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 45%, transparent) 70%, color-mix(in srgb, var(--c) 80%, transparent) 90%, transparent); opacity: .5; animation: ls-bokeh 14s ease-in-out infinite alternate; }
+@keyframes ls-bokeh { from { transform: translateY(12%) scale(.9); opacity: .16; } to { transform: translateY(-22%) scale(1.08); } }
+
+/* Parapet */
+.ls-wall {
+  --tall: max(20px, 5.2vh);
+  top: calc(var(--horizon) - var(--tall));
+  height: calc(var(--tall) + 2px);
+  background:
+    linear-gradient(#ffcb94 0 3%, #7d5170 4% 16%, #1d1038 18% 24%, transparent 40%),
+    repeating-linear-gradient(90deg, transparent 0 11vh, rgb(20 8 40 / .5) 11vh 11.3vh),
+    linear-gradient(#4b2f5c, #2a1a44);
+}
+.ls-plant { position: absolute; bottom: 74%; width: calc(var(--leafy) * var(--size)); margin-left: calc(var(--leafy) * var(--size) / -2); transform-origin: 50% 100%; animation: ls-sway 5.5s ease-in-out infinite alternate; }
+.ls-plant svg { display: block; }
+@keyframes ls-sway { from { transform: skewX(-1.6deg); } to { transform: skewX(1.6deg); } }
+
+/* Table: planks running away from the viewer, darker and cooler than the board */
+.ls-table { top: var(--horizon); bottom: 0; overflow: hidden; perspective: 100vh; perspective-origin: 50% -40%; background: #2a1730; box-shadow: 0 -2px 14px rgb(20 6 30 / .6); }
+.ls-top {
+  /* Laid on its side so the grain follows the planks: width is the depth, height is the breadth */
+  --plank: 15vh;
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 170vh;
+  height: calc(var(--plank) * 24);
+  margin-top: calc(var(--plank) * -12);
+  transform-origin: 0 50%;
+  transform: rotateX(50deg) rotateZ(90deg);
+  background:
+    linear-gradient(90deg, rgb(255 200 145 / .7), rgb(255 180 120 / .12) .8%, transparent 5%),
+    repeating-linear-gradient(transparent 0 calc(var(--plank) - 4px), rgb(255 205 160 / .16) calc(var(--plank) - 4px) calc(var(--plank) - 3px), rgb(10 3 18 / .8) calc(var(--plank) - 3px) var(--plank)),
+    repeating-linear-gradient(transparent 0 var(--plank), rgb(20 6 30 / .2) 0 calc(var(--plank) * 2), rgb(255 190 140 / .05) 0 calc(var(--plank) * 3), rgb(20 6 30 / .1) 0 calc(var(--plank) * 5)),
+    linear-gradient(90deg, rgb(96 56 64 / .35), rgb(62 34 58 / .5)),
+    var(--wood-grain) 0 0 / 700px 233px,
+    linear-gradient(90deg, #744850, #5c3549 45%, #45273f);
+}
+.ls-warm {
+  top: 0;
+  bottom: 0;
+  background:
+    radial-gradient(60% 46% at 50% 46%, rgb(255 180 105 / .3), transparent),
+    radial-gradient(90% 80% at 50% 46%, transparent 55%, rgb(18 8 38 / .7));
+}
+
+.ls-lights { top: 0; display: flex; justify-content: center; }
+.ls-lights div { flex: none; width: var(--span); transform-origin: 50% 0; animation: ls-swing 4.6s ease-in-out infinite alternate; }
+.ls-lights svg { display: block; overflow: visible; }
+@keyframes ls-swing { from { transform: skewX(-1.8deg) scaleY(.94); } to { transform: skewX(1.8deg) scaleY(1.03); } }
+
+body:has(#menu[open]) .ls-scene * { animation-play-state: paused; }
+
+:root[data-calm] {
+  .ls-scene * { animation: none !important; }
+}

@@ -1,0 +1,203 @@
+/* Poses are custom properties set per mood and used by `transform`.
+   Loops use the separate translate / rotate / scale properties, so pose and loop add up on one element. */
+.person {
+  --dir: 1; /* the side the board is on: 1 = the viewer's right */
+  --torso: translateY(0) rotate(0deg); --head: translateY(0) rotate(0deg);
+  --shrug: 0px; --ul: 8deg; --fl: -8deg; --ur: -8deg; --fr: 8deg; --arm: 1;
+  --ll: 2deg; --lr: 2deg; --sl: -2deg; --sr: -2deg; --foot-l: 0deg; --foot-r: 0deg;
+  --brow: 0deg; --brow-l: 0px; --brow-r: 0px; --iris: translate(0, 0); --lid: translateY(0) rotate(0deg); --eye: 1;
+  --breath: 3.6s; --blink: 4.4s; --jump: -26px; --groove: 9px; --twist: 5deg; --wave: 9deg; --bounce: -7px;
+  display: block; width: 100%; height: auto; overflow: visible;
+
+  .p-torso { transform-origin: 160px 356px; transform: var(--torso); animation: p-breathe var(--breath) ease-in-out infinite; }
+  .p-head { transform-origin: 0 82px; transform: var(--head); animation: p-sway calc(var(--breath) * 2) ease-in-out infinite; }
+  .p-all, .p-shadow { transform-origin: 160px 545px; }
+  .p-open { transform-origin: 0 5px; transform: scale(var(--eye)); animation: p-blink var(--blink) linear infinite; }
+  .p-swing { animation: p-swing calc(var(--breath) * .7) ease-in-out infinite; }
+  .p-upper-l { translate: calc(var(--shrug) * -.2) calc(var(--shrug) * -1); transform: rotate(var(--ul)); }
+  .p-upper-r { translate: calc(var(--shrug) * .2) calc(var(--shrug) * -1); transform: rotate(var(--ur)); }
+  /* --arm shortens an upper arm that comes towards the viewer */
+  :is(.p-upper-l, .p-upper-r) > :is(.p-sleeve-l, .p-sleeve-r) { scale: 1 var(--arm); }
+  /* The offset of forearms and shins sits inside transform: Chrome drops a separate `translate` while transform is in transition. */
+  .p-fore-l, .p-fore-r { transform-origin: 0 calc(60px * var(--arm)); }
+  .p-fore-l { transform: rotate(var(--fl)) translateY(calc(60px * var(--arm))); }
+  .p-fore-r { transform: rotate(var(--fr)) translateY(calc(60px * var(--arm))); }
+  .p-leg-l { transform: rotate(var(--ll)); }
+  .p-leg-r { transform: rotate(var(--lr)); }
+  .p-shin-l, .p-shin-r { transform-origin: 0 86px; }
+  .p-shin-l { transform: rotate(var(--sl)) translateY(86px); }
+  .p-shin-r { transform: rotate(var(--sr)) translateY(86px); }
+  .p-foot-l, .p-foot-r { transform-origin: 0 78px; }
+  .p-foot-l { transform: rotate(var(--foot-l)); }
+  .p-foot-r { transform: rotate(var(--foot-r)); }
+  .p-brow-l { transform: translateY(var(--brow-l)) rotate(var(--brow)); }
+  .p-brow-r { transform: translateY(var(--brow-r)) rotate(var(--brow)); }
+  .p-iris { transform: var(--iris); }
+  .p-lid { transform: var(--lid); }
+
+  :is(.p-torso, .p-head, .p-leg-l, .p-leg-r, .p-shin-l, .p-shin-r, .p-foot-l, .p-foot-r, .p-brow-l, .p-brow-r) { transition: transform .5s var(--spring); }
+  /* no spring on the arms: an overshoot would put the hands over the face */
+  :is(.p-upper-l, .p-upper-r, .p-fore-l, .p-fore-r) { transition: transform .45s var(--ease), translate .45s var(--ease); }
+  :is(.p-iris, .p-lid, .p-open) { transition: transform .25s var(--ease); }
+
+  /* faces and hands that swap */
+  :is(.p-m-idle, .p-m-open, .p-m-think, .p-m-upset, .p-h-rest, .p-h-fist, .p-h-cheer, .p-h-think, .p-h-point, .p-hold, .p-happy, .p-tear) { visibility: hidden; }
+}
+.person-kofi { --dir: -1; --breath: 4.2s; --blink: 5.3s; }
+.person-mei { --dir: -1; --breath: 3.1s; --blink: 3.7s; }
+.person-leo { --breath: 3.9s; --blink: 6.1s; }
+.person-bust { --jump: -9px; --groove: 3px; --twist: 2deg; --wave: 5deg; --bounce: -4px; overflow: hidden; }
+.person-bust .p-all { transform-origin: 160px 282px; }
+
+/* ---------- moods ---------- */
+.person[data-mood="idle"] {
+  --lid: translateY(1.5px);
+  .p-m-idle, .p-h-rest, .p-hold { visibility: visible; }
+  .p-iris { animation: p-look calc(var(--blink) * 2) ease-in-out infinite; }
+  &.person-zara { --ul: 10deg; --fl: -14deg; --ur: -42deg; --fr: 82deg; --lr: 7deg; --sr: -5deg; --torso: rotate(-1deg); --head: rotate(3deg); }
+  &.person-kofi { --ul: 30deg; --fl: -96deg; --ur: -30deg; --fr: 96deg; --ll: 4deg; --lr: 4deg; --head: rotate(-3deg); }
+  &.person-mei { --ul: 20deg; --fl: -75deg; --ur: -20deg; --fr: 75deg; --lr: 4deg; --head: rotate(5deg); }
+  &.person-leo { --ul: 12deg; --fl: -16deg; --ur: -16deg; --fr: 33deg; --ll: 6deg; --sl: -5deg; --torso: rotate(1deg); --head: rotate(-4deg); }
+  &:is(.person-zara, .person-leo) .p-upper-l { animation: p-arm var(--breath) ease-in-out infinite; }
+  /* these hands are drawn by p-hold, in a pocket or clasped, once the arms have arrived */
+  &:is(.person-kofi, .person-mei) .p-h-rest, &.person-leo .p-fore-r .p-h-rest { visibility: hidden; animation: p-until .3s step-end; }
+  .p-hold { animation: p-after .3s step-end; }
+  &.person-kofi .p-cast :is(.p-fore-l, .p-fore-r) { visibility: hidden; }
+}
+
+/* data-idle, when set: "rest" holds still, "move" plays each loop a whole number of times and then holds still */
+.person[data-mood="idle"][data-idle="rest"] :is(.p-torso, .p-head, .p-open, .p-swing, .p-iris, .p-upper-l) { animation: none; }
+.person[data-mood="idle"][data-idle="move"] {
+  :is(.p-torso, .p-upper-l) { animation-iteration-count: 2; }
+  .p-swing { animation-iteration-count: 3; }
+  :is(.p-head, .p-open) { animation-iteration-count: 1; }
+  .p-iris { animation-duration: calc(var(--breath) * 2); animation-iteration-count: 1; }
+}
+
+.person[data-mood="turn"] {
+  --torso: translate(calc(var(--dir) * 3px), 3px) rotate(calc(var(--dir) * 4deg)) scale(1.04); --head: translateY(2px) rotate(calc(var(--dir) * -2deg)) scale(1.04);
+  --ul: 26deg; --fl: -168deg; --ur: -26deg; --fr: 168deg; --arm: .88; --ll: 5deg; --lr: 5deg; --sl: -5deg; --sr: -5deg;
+  --brow: -4deg; --brow-l: -5px; --brow-r: -5px; --iris: translate(calc(var(--dir) * 2px), 1px); --eye: 1.07;
+  .p-m-open, .p-h-fist { visibility: visible; }
+  .p-m-open { transform: translateY(-1px) scale(.8, .7); }
+  .p-torso { animation: p-bounce .56s ease-in-out infinite alternate; }
+  .p-head { animation: p-nod .56s ease-in-out infinite alternate; }
+  .p-fore-l { animation: p-shake .28s ease-in-out infinite alternate; }
+  .p-fore-r { animation: p-shake .28s ease-in-out infinite alternate-reverse; }
+}
+
+.person[data-mood="think"] {
+  --torso: rotate(-2deg); --head: translate(2px, 11px) rotate(7deg);
+  --ul: 21deg; --fl: -95deg; --ur: 30deg; --fr: 154deg;
+  --brow-l: 3px; --brow-r: -6px; --brow: 2deg; --iris: translate(-4px, -4px); --lid: translateY(2px);
+  .p-m-think, .p-h-think, .p-fore-l .p-h-rest { visibility: visible; }
+  .p-head { animation: p-ponder 3.4s ease-in-out infinite; }
+  .p-iris { animation: p-glance 3.4s ease-in-out infinite; }
+  .p-h-think { animation: p-tap 1.7s ease-in-out infinite; }
+}
+
+.person[data-mood="cheer"] {
+  --torso: translateY(-3px); --head: translateY(-2px) rotate(-3deg);
+  --shrug: 18px; --ul: 128deg; --fl: 41deg; --ur: -128deg; --fr: -41deg; --ll: 6deg; --lr: 6deg; --sl: -3deg; --sr: -3deg;
+  .p-h-cheer { visibility: visible; }
+  .p-all { animation: p-jump .62s infinite; }
+  .p-shadow { animation: p-jump-shadow .62s infinite; }
+  .p-torso { animation: none; }
+  .p-head { animation: p-nod .31s ease-in-out infinite alternate; }
+  .p-upper-l { animation: p-wave .31s ease-in-out infinite alternate; }
+  .p-upper-r { animation: p-wave .31s ease-in-out infinite alternate-reverse; }
+  .p-leg-l, .p-leg-r { animation: p-kick .62s infinite; }
+  .p-shin-l, .p-shin-r { animation: p-kick-shin .62s infinite; }
+  .p-foot-l, .p-foot-r { animation: p-kick-foot .62s infinite; }
+}
+
+.person[data-mood="upset"] {
+  --torso: translateY(7px) rotate(1deg); --head: translateY(13px) rotate(-7deg);
+  --shrug: -4px; --ul: -3deg; --fl: -12deg; --ur: 3deg; --fr: 12deg; --ll: 0deg; --lr: 0deg;
+  --brow: 23deg; --brow-l: -4px; --brow-r: -4px; --iris: translate(-1px, 3px); --lid: translateY(3px) rotate(10deg);
+  .p-m-upset, .p-h-rest, .p-tear { visibility: visible; }
+  .p-torso { animation: p-sigh 2.6s ease-in-out infinite; }
+  .p-head { animation: p-shake-head 2.6s ease-in-out infinite; }
+  .p-tear { animation: p-tear 1.7s ease-in infinite; }
+}
+
+/* Disco point: one arm up, the other low across the chest. The keyframes swap the sides on every beat. */
+.person[data-mood="dance"] {
+  --head: translateY(-2px);
+  --shrug: 8px; --ul: 144deg; --fl: 20deg; --ur: -40deg; --fr: 168deg; --ll: 0deg; --lr: 0deg; --sl: 0deg; --sr: 0deg;
+  .p-h-point { visibility: visible; }
+  .p-all { animation: p-groove 1s ease-in-out infinite; }
+  .p-torso { animation: p-twist 1s ease-in-out infinite; }
+  .p-head { animation: p-bop 1s ease-in-out infinite; }
+  .p-upper-l, .p-upper-r { animation: p-disco 1s ease-in-out infinite; }
+  .p-fore-l, .p-fore-r { animation: p-disco-fore 1s ease-in-out infinite; }
+  .p-leg-l { animation: p-step 1s ease-in-out infinite; }
+  .p-leg-r { animation: p-step 1s ease-in-out -.5s infinite; }
+  .p-shin-l { animation: p-knee 1s ease-in-out infinite; }
+  .p-shin-r { animation: p-knee 1s ease-in-out -.5s infinite; }
+  .p-foot-l { animation: p-foot 1s ease-in-out infinite; }
+  .p-foot-r { animation: p-foot 1s ease-in-out -.5s infinite; }
+  .p-swing { animation-duration: .5s; }
+  &.person-zara { --ul: 138deg; --fl: 16deg; --ur: -34deg; --fr: 172deg; } /* wider, to clear the hair */
+  /* a wink every fourth beat */
+  .p-eye-r .p-open { visibility: hidden; animation: p-unwink 2s step-end infinite, p-blink var(--blink) linear infinite; }
+  .p-eye-r .p-happy { visibility: visible; animation: p-wink 2s step-end infinite; }
+}
+
+.person:is([data-mood="cheer"], [data-mood="dance"]) {
+  --brow: -3deg; --brow-l: -7px; --brow-r: -7px;
+  .p-m-open { visibility: visible; }
+  /* a raised arm melts into the shoulder: no seam, lamp light or shadow at its root */
+  .p-lit, .p-cast, .p-yoke { visibility: hidden; }
+}
+.person[data-mood="cheer"] {
+  .p-happy { visibility: visible; }
+  .p-open { visibility: hidden; }
+}
+/* An arm pointing up shows its other side; flip its shading so the light still comes from the top left. */
+.person:is([data-mood="cheer"], [data-mood="dance"]) .p-sleeve-r, .person[data-mood="think"] .p-fore-r > .p-sleeve-r { scale: -1 1; }
+
+@keyframes p-until { from { visibility: visible; } }
+@keyframes p-after { from { visibility: hidden; } }
+@keyframes p-breathe { 50% { scale: 1.006 1.014; } }
+@keyframes p-sway { 25% { rotate: 1.4deg; } 75% { rotate: -1.4deg; } }
+@keyframes p-blink { 0%, 94%, 100% { scale: 1; } 97% { scale: 1 .06; } }
+@keyframes p-look { 0%, 36%, 52%, 100% { translate: 0; } 39%, 49% { translate: calc(var(--dir) * 4.5px) 1px; } }
+@keyframes p-swing { 0%, 100% { rotate: -7deg; } 50% { rotate: 7deg; } }
+@keyframes p-arm { 50% { rotate: 2deg; } }
+@keyframes p-bounce { to { translate: 0 var(--bounce); } }
+@keyframes p-nod { from { rotate: -2.5deg; } to { rotate: 2.5deg; translate: 0 -2px; } }
+@keyframes p-shake { from { rotate: -5deg; } to { rotate: 5deg; } }
+@keyframes p-ponder { 50% { rotate: -4deg; } }
+@keyframes p-tap { 0%, 60%, 100% { rotate: 0deg; } 70% { rotate: 7deg; } 80% { rotate: 0deg; } 90% { rotate: 7deg; } }
+@keyframes p-glance { 0%, 45%, 100% { translate: 0; } 55%, 90% { translate: 8px 0; } }
+@keyframes p-jump {
+  0%, 100% { translate: 0; scale: 1.04 .95; animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  45% { translate: 0 var(--jump); scale: .99 1.02; animation-timing-function: cubic-bezier(.6, 0, .8, .4); }
+}
+@keyframes p-jump-shadow { 45% { scale: .74; opacity: .3; } }
+@keyframes p-kick { 0%, 100% { rotate: 0deg; } 45% { rotate: 12deg; } }
+@keyframes p-kick-shin { 0%, 100% { rotate: 0deg; } 45% { rotate: 24deg; } }
+@keyframes p-kick-foot { 0%, 100% { rotate: 0deg; } 45% { rotate: -14deg; } }
+@keyframes p-wave { from { rotate: calc(var(--wave) * -1); } to { rotate: var(--wave); } }
+@keyframes p-sigh { 40% { translate: 0 -3px; } 70% { translate: 0 3px; } }
+@keyframes p-shake-head { 25% { rotate: -3deg; } 60% { rotate: 4deg; } }
+@keyframes p-tear { 0% { translate: 0 -4px; scale: .2; } 25% { translate: 0; scale: 1; } 80% { opacity: 1; } 100% { translate: 2px 28px; opacity: 0; } }
+@keyframes p-groove { 0%, 100% { translate: calc(var(--groove) * -1) 0; } 25%, 75% { translate: 0 6px; } 50% { translate: var(--groove) 0; } }
+@keyframes p-twist { 0%, 100% { rotate: var(--twist); } 50% { rotate: calc(var(--twist) * -1); } }
+@keyframes p-bop { 0%, 100% { rotate: -8deg; } 25%, 75% { translate: 0 4px; } 50% { rotate: 8deg; } }
+@keyframes p-disco { 0%, 12%, 100% { rotate: 0deg; } 50%, 62% { rotate: -104deg; } }
+@keyframes p-disco-fore { 0%, 12%, 100% { rotate: 0deg; } 50%, 62% { rotate: 172deg; } }
+/* The foot undoes the bend of leg and shin, so a planted sole stays flat on the floor. */
+@keyframes p-step { 0%, 100% { rotate: -3deg; } 25%, 75% { rotate: 15deg; } 50% { rotate: 30deg; } }
+@keyframes p-knee { 0%, 100% { rotate: 0deg; } 25%, 75% { rotate: -30deg; } 50% { rotate: -60deg; } }
+@keyframes p-foot { 0%, 100% { rotate: 3deg; } 25%, 75% { rotate: 15deg; } 50% { rotate: 10deg; } }
+@keyframes p-wink { 0% { visibility: visible; } 25% { visibility: hidden; } }
+@keyframes p-unwink { 0% { visibility: hidden; } 25% { visibility: visible; } }
+
+body:has(#menu[open]) .person * { animation-play-state: paused; }
+
+:root[data-calm] {
+  .person, .person * { animation: none !important; transition: none !important; }
+  .person[data-mood="dance"] { --lr: 30deg; --sr: -60deg; --foot-r: 10deg; }
+}

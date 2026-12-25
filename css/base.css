@@ -1,0 +1,41 @@
+:root {
+  /* Player colours: main, light, dark. Seat order: red, green, yellow, blue. */
+  --red: #f0475a;
+  --red-light: #ff8a8f;
+  --red-dark: #a81f3a;
+  --green: #22b573;
+  --green-light: #74e3a8;
+  --green-dark: #0d7049;
+  --yellow: #ffb928;
+  --yellow-light: #ffdf80;
+  --yellow-dark: #b87206;
+  --blue: #3a86f5;
+  --blue-light: #8bbcff;
+  --blue-dark: #1b4aa8;
+
+  /* Dusk */
+  --night: #17123a;
+  --indigo: #2c2163;
+  --plum: #6b2f73;
+  --coral: #ff8b66;
+  --glow: #ffd79a;
+
+  /* Table and board */
+  --cream: #fff4df;
+  --cream-shade: #ecd9b8;
+  --walnut: #6e3f26;
+  --walnut-dark: #3f2115;
+  --walnut-light: #a4673f;
+  --ink: #2a1c3f;
+
+  --font: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", Roboto, system-ui, sans-serif;
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --ease: cubic-bezier(.22, .8, .3, 1);
+}
+
+[data-seat="0"] { --c: var(--red); --c-light: var(--red-light); --c-dark: var(--red-dark); }
+[data-seat="1"] { --c: var(--green); --c-light: var(--green-light); --c-dark: var(--green-dark); }
+[data-seat="2"] { --c: var(--yellow); --c-light: var(--yellow-light); --c-dark: var(--yellow-dark); }
+[data-seat="3"] { --c: var(--blue); --c-light: var(--blue-light); --c-dark: var(--blue-dark); }
+
+*, *::before, *::after { box-sizing: border-box; }
